@@ -20,6 +20,8 @@ const MAX_PER_IP = +process.env.MAX_PER_IP || 5;        // votanti distinti al g
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';    // dietro Cloudflare: IP da CF-Connecting-IP
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';      // abilita POST /api/admin/reveal
 const SALT = process.env.IP_HASH_SALT || 'ultimo-comune';
+// Indirizzo pubblico: gli altri sottodomini di luis.al che arrivano qui (il vecchio comuni.luis.al) ci rimandano.
+const PUBLIC_URL = new URL(process.env.PUBLIC_URL || 'https://province.luis.al');
 
 const NAMES = JSON.parse(fs.readFileSync(path.join(__dirname, 'names.json'), 'utf8')); // id -> [nome, sigla]
 const TOTAL = Object.keys(NAMES).length;
@@ -182,6 +184,11 @@ function serveStatic(req, res, pathname) {
 http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
+    const host = (req.headers.host || '').toLowerCase();
+    if (host.endsWith('.luis.al') && host !== PUBLIC_URL.host) {
+      res.writeHead(301, { location: PUBLIC_URL.origin + url.pathname + url.search, 'cache-control': 'public, max-age=86400' });
+      return res.end();
+    }
     if (url.pathname === '/api/state' && req.method === 'GET') {
       tick();
       return send(res, 200, publicState(voter(req, res)));

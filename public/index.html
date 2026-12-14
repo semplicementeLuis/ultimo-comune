@@ -7,8 +7,8 @@
 <meta name="description" content="Ogni giorno l'Italia vota in segreto una provincia da far sparire in mare. A mezzanotte la rivelazione. Si va avanti finché la maggioranza non vota per fermarsi, o finché non ne resta una sola.">
 <meta property="og:title" content="Ultima provincia rimasta">
 <meta property="og:description" content="Ogni notte l'Italia vota una provincia da far sparire in mare. Tu chi elimini? O ci fermiamo qui?">
-<meta property="og:image" content="https://comuni.luis.al/og.png">
-<meta property="og:url" content="https://comuni.luis.al/">
+<meta property="og:image" content="https://province.luis.al/og.png">
+<meta property="og:url" content="https://province.luis.al/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/province.json" as="fetch" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -49,29 +49,25 @@
   </section>
 
   <aside class="side">
-    <h2>Il tuo voto di oggi</h2>
-    <div class="mine" id="mine"></div>
+    <p class="how">Ogni giorno voti in segreto una provincia da far sparire in mare, oppure di fermarti.
+      A mezzanotte la più votata affonda, a meno che vinca <b>Fermiamoci</b>: allora il gioco finisce e chi resta si salva.</p>
+
+    <h2>Il tuo voto</h2>
     <div class="choice">
-      <button class="opt go" id="optGo" type="button"><b>Avanti</b><span>Scegli una provincia da eliminare sulla mappa</span></button>
-      <button class="opt stop" id="optStop" type="button"><b>Fermiamoci</b><span>Basta così: chi resta, vince</span></button>
+      <button class="opt go" id="optGo" type="button"><b>Avanti</b><span id="optGoS">Tocca una provincia sulla mappa</span></button>
+      <button class="opt stop" id="optStop" type="button"><b>Fermiamoci</b><span id="optStopS">Basta così: chi resta, vince</span></button>
     </div>
-    <p class="small">Puoi cambiare voto fino a mezzanotte. I voti restano segreti fino alla rivelazione.</p>
+    <p class="small" id="note" aria-live="polite"></p>
 
-    <h2 id="revTitle">Ultima rivelazione</h2>
-    <div class="rev" id="rev"></div>
+    <section id="revBox" hidden>
+      <h2>Ultima rivelazione</h2>
+      <div class="rev" id="rev"></div>
+    </section>
 
-    <h2>Inghiottiti dal mare <small id="graveN"></small></h2>
-    <ul class="grave" id="grave"></ul>
-
-    <h2>Come si gioca</h2>
-    <ol class="rules">
-      <li>Ogni giorno voti in segreto: <b>una provincia da eliminare</b> oppure <b>fermarsi</b>.</li>
-      <li>A <b>mezzanotte</b> (ora italiana) arriva la rivelazione.</li>
-      <li>Se i voti per fermarsi superano quelli per andare avanti, il gioco finisce e tutte le province rimaste si salvano.</li>
-      <li>Altrimenti la provincia più votata sparisce: al suo posto resta solo acqua.</li>
-      <li>Se nessuno si ferma, si va avanti fino all'ultima provincia rimasta.</li>
-    </ol>
-    <p class="note" id="note"></p>
+    <section id="graveBox" hidden>
+      <h2>In mare <small id="graveN"></small></h2>
+      <ul class="grave" id="grave"></ul>
+    </section>
   </aside>
 </main>
 

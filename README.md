@@ -1,6 +1,6 @@
 # Ultima provincia rimasta
 
-**Gioca su https://comuni.luis.al**
+**Gioca su https://province.luis.al**
 
 Ogni giorno ognuno vota in segreto **una provincia da eliminare** oppure **fermarsi**.
 A mezzanotte (ora italiana) arriva la rivelazione:
@@ -25,9 +25,10 @@ Poi apri http://127.0.0.1:8447
 ## Pubblicazione (luis.al)
 
 Gira come gli altri giochi di luis.al: un servizio systemd su `127.0.0.1:8447` dietro il tunnel Cloudflare.
+Il vecchio indirizzo comuni.luis.al resta nel tunnel e rimanda (301) a province.luis.al.
 
 - Prima installazione: `sudo deploy/install.sh` (crea `/opt/comuni`, il servizio `comuni` e la regola del tunnel), poi
-  `cloudflared tunnel route dns 08699f4d-500e-4e17-8155-4dd19fa9f944 comuni.luis.al`
+  `cloudflared tunnel route dns 08699f4d-500e-4e17-8155-4dd19fa9f944 province.luis.al`
 - Aggiornamenti: `deploy/publish.sh` (nessun riavvio per `public/`; se cambia `server.js`: `sudo systemctl restart comuni`)
 - Log: `journalctl -u comuni -f`
 - Stato della partita: `/opt/comuni/data/state.json` (cancellarlo fa ripartire da zero; se cambia l'insieme dei territori, il server salva il vecchio stato come `.bak` e ricomincia)
@@ -42,6 +43,7 @@ In produzione stanno in `deploy/comuni.service` e in `/opt/comuni/.env`.
 | `DATA_DIR` | `./data` | dove viene salvato `state.json` |
 | `MAX_PER_IP` | `5` | votanti distinti al giorno per la stessa connessione |
 | `TRUST_PROXY` | – | `1` dietro Cloudflare, per leggere l'IP reale |
+| `PUBLIC_URL` | `https://province.luis.al` | indirizzo pubblico; gli altri `*.luis.al` vengono rimandati qui |
 | `IP_HASH_SALT` | `ultimo-comune` | sale per l'hash degli IP (non si salvano IP in chiaro) |
 | `ADMIN_TOKEN` | – | abilita `POST /api/admin/reveal`, che forza la rivelazione (per test) |
 

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# One-time setup for comuni.luis.al on this box (run as root: sudo deploy/install.sh):
+# One-time setup for province.luis.al on this box (run as root: sudo deploy/install.sh):
 #  1. /opt/comuni owned by the invoking user: app/ (code) + data/ (state.json) + .env (random IP salt)
 #  2. comuni.service on 127.0.0.1:8447 (sandboxed, writes only to /opt/comuni/data)
-#  3. Cloudflare tunnel ingress comuni.luis.al -> 8447 via paperplane's ingress script, then
+#  3. Cloudflare tunnel ingress province.luis.al -> 8447 via paperplane's ingress script, then
 #     cloudflared restart (the other games blip for a second)
 # The DNS record is a separate, non-root step:
-#   cloudflared tunnel route dns 08699f4d-500e-4e17-8155-4dd19fa9f944 comuni.luis.al
+#   cloudflared tunnel route dns 08699f4d-500e-4e17-8155-4dd19fa9f944 province.luis.al
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "run with sudo" >&2; exit 1; }
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
@@ -29,5 +29,5 @@ systemctl restart comuni.service
 sleep 1
 curl -fsS -o /dev/null -w "[install] comuni.service answers %{http_code}\n" http://127.0.0.1:8447/
 
-HOSTNAME_PUBLIC=comuni.luis.al SERVICE_URL=http://127.0.0.1:8447 "/home/$APP_USER/paperplane/deploy/cloudflare-ingress.sh"
+HOSTNAME_PUBLIC=province.luis.al SERVICE_URL=http://127.0.0.1:8447 "/home/$APP_USER/paperplane/deploy/cloudflare-ingress.sh"
 echo "[install] done"

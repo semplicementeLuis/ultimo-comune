@@ -38,6 +38,8 @@
   let W = box.width, H = box.height;
   const projection = d3.geoConicConformal().rotate([-12.5, 0]).parallels([38, 46]);
   projection.fitExtent([[16, 72], [W - 16, H - 16]], fc);
+  // viewBox fisso: se la finestra cambia (rotazione, barra del browser) la mappa si riscala senza uscire dai bordi
+  svg.attr('viewBox', `0 0 ${W} ${H}`).attr('preserveAspectRatio', 'xMidYMid meet');
   const path = d3.geoPath(projection);
 
   const paths = g.selectAll('path').data(fc.features, d => d.id).join('path')
@@ -162,8 +164,10 @@
     note('Tocca una provincia sulla mappa o cercala per votarla.');
   };
 
-  let noteT;
-  function note(t) { $('note').textContent = t; clearTimeout(noteT); noteT = setTimeout(() => $('note').textContent = '', 6000); }
+  // riga sotto i pulsanti: un messaggio per qualche secondo, poi il testo di base
+  let noteT, noteBase = '';
+  function note(t) { $('note').textContent = t; clearTimeout(noteT); noteT = setTimeout(() => $('note').textContent = noteBase, 6000); }
+  function setNoteBase(t) { if (noteBase !== t) { noteBase = t; if (!noteT || $('note').textContent === '') $('note').textContent = t; } }
 
   // ---------- render stato ----------
   function label(id) { const c = byId.get(id); return c ? `${c.n} (${c.p})` : id; }
@@ -190,25 +194,25 @@
     $('sVotes').textContent = nf.format(S.votesToday);
 
     // il tuo voto
-    const mine = $('mine');
-    if (S.ended) { mine.className = 'mine'; mine.innerHTML = 'Il gioco è finito.'; }
-    else if (!S.me) { mine.className = 'mine'; mine.innerHTML = 'Non hai ancora votato oggi.'; }
-    else if (S.me.s) { mine.className = 'mine s'; mine.innerHTML = 'Voti per: <b>fermarci qui</b>'; }
-    else { mine.className = 'mine v'; mine.innerHTML = `Voti per eliminare: <b>${esc(label(S.me.c))}</b>`; }
+    const votedGo = !!(S.me && S.me.c), votedStop = !!(S.me && S.me.s);
+    $('optGoS').textContent = votedGo ? '✓ ' + label(S.me.c) : 'Tocca una provincia sulla mappa';
+    $('optStopS').textContent = votedStop ? '✓ Hai votato per fermarci' : 'Basta così: chi resta, vince';
+    setNoteBase(S.ended ? 'Il gioco è finito.' : S.me ? 'Puoi cambiare idea fino a mezzanotte.' : 'Puoi cambiare idea fino a mezzanotte. I voti restano segreti.');
     $('optGo').classList.toggle('on', !!(S.me && S.me.c));
     $('optStop').classList.toggle('on', !!(S.me && S.me.s));
     $('optGo').disabled = $('optStop').disabled = !!S.ended;
-    $('optGo').querySelector('span').textContent = S.me && S.me.c ? 'Mostra sulla mappa (o tocca un\'altra provincia per cambiare)' : 'Scegli una provincia da eliminare sulla mappa';
 
     // ultima rivelazione
-    $('rev').innerHTML = revHTML(S.last);
+    $('revBox').hidden = !S.last;
+    if (S.last) $('rev').innerHTML = revHTML(S.last);
 
     // cimitero
+    $('graveBox').hidden = !S.elim.length;
     $('graveN').textContent = S.elim.length ? `(${nf.format(S.elim.length)})` : '';
     const list = S.elim.slice(-300).reverse();
     $('grave').innerHTML = list.length
       ? list.map(e => `<li><button data-id="${esc(e.id)}">${S.elim.length > 0 ? `<span>${e.day}.</span> ` : ''}<s>${esc(label(e.id))}</s></button></li>`).join('')
-      : '<li>Ancora nessuno. Per ora.</li>';
+      : '';
 
     hint.textContent = S.ended ? '' : (S.me ? '' : 'Tocca una provincia per votarla');
     renderCard();
@@ -222,7 +226,7 @@
     const split = tot ? `<div class="split"><i class="g" style="width:${(r.go / tot) * 100}%"></i><i class="s" style="width:${(r.stop / tot) * 100}%"></i></div>
       <div class="splitl"><span>Avanti <b>${nf.format(r.go)}</b></span><span>Fermiamoci <b>${nf.format(r.stop)}</b></span></div>` : '';
     let head;
-    if (r.outcome === 'out') head = `<h3><s>${esc(label(r.out))}</s></h3><p class="sub">Giorno ${r.day} · finita in mare con ${nf.format(r.top[0].n)} voti su ${nf.format(r.go)}</p>`;
+    if (r.outcome === 'out') head = `<h3><s>${esc(label(r.out))}</s></h3><p class="sub">Giorno ${r.day} · finita in mare con ${nf.format(r.top[0].n)} ${r.top[0].n === 1 ? 'voto' : 'voti'} su ${nf.format(r.go)}</p>`;
     else if (r.outcome === 'stop') head = `<h3>L'Italia ha detto basta</h3><p class="sub">Giorno ${r.day} · la maggioranza ha votato per fermarsi</p>`;
     else head = `<h3>Nessuno è affondato</h3><p class="sub">Giorno ${r.day} · nessun voto</p>`;
     const max = r.top.length ? r.top[0].n : 1;
@@ -292,7 +296,6 @@
   setInterval(async () => { if (!document.hidden && !refreshing) try { apply(await api('/api/state')); showOverlay(); } catch {} }, 60000);
 
   addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('ov').classList.contains('on')) $('ovGo').click(); else closeCard(); } });
-  addEventListener('resize', () => { const b = $('map').getBoundingClientRect(); W = b.width; H = b.height; });
 
   apply(state, true);
   showOverlay();

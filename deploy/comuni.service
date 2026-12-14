@@ -1,7 +1,7 @@
-# Ultimo comune rimasto (comuni.luis.al). Installed by deploy/install.sh (replaces @APP_USER@, @APP_DIR@, @NODE@).
+# Ultima provincia rimasta (province.luis.al). Installed by deploy/install.sh (replaces @APP_USER@, @APP_DIR@, @NODE@).
 # Code in @APP_DIR@/app (copied by deploy/publish.sh), state in @APP_DIR@/data.
 [Unit]
-Description=Ultimo comune rimasto (comuni.luis.al) game server
+Description=Ultima provincia rimasta (province.luis.al) game server
 After=network-online.target
 Wants=network-online.target
 
