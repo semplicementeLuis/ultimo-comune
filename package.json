@@ -2,7 +2,7 @@
   "name": "ultimo-comune",
   "version": "1.0.0",
   "private": true,
-  "description": "Ogni notte l'Italia vota un comune da far sparire in mare.",
+  "description": "Ogni notte l'Italia vota una provincia da far sparire in mare.",
   "scripts": {
     "start": "node server.js",
     "publish": "deploy/publish.sh"

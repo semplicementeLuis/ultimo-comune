@@ -27,7 +27,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .app{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:560px}
 .mapbox{position:relative;background:var(--sea);overflow:hidden}
 #map{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
-#map path{fill:var(--land);stroke:var(--edge);stroke-width:.35;vector-effect:non-scaling-stroke;cursor:pointer}
+#map path{fill:var(--land);stroke:var(--edge);stroke-width:.8;vector-effect:non-scaling-stroke;cursor:pointer}
 #map path.gone{fill:var(--sea);stroke:var(--sea);cursor:default}
 #map path.myv{fill:var(--red)}
 #map path.win{fill:var(--gold)}

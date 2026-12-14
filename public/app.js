@@ -7,7 +7,7 @@
 
   let S = null;            // stato dal server
   let clockOffset = 0;     // server - client
-  let selected = null;     // id del comune aperto nella card
+  let selected = null;     // id della provincia aperta nella card
   const byId = new Map();  // id -> {id, n, p, r, f(feature), el, key}
   let gone = new Set();
 
@@ -25,10 +25,10 @@
   const hint = $('hint');
 
   const [topo, state] = await Promise.all([
-    fetch('/comuni.json').then(r => r.json()),
+    fetch('/province.json').then(r => r.json()),
     api('/api/state'),
   ]);
-  const fc = topojson.feature(topo, topo.objects.comuni);
+  const fc = topojson.feature(topo, topo.objects.province);
   for (const f of fc.features) {
     const p = f.properties;
     byId.set(f.id, { id: f.id, n: p.n, p: p.p, r: p.r, f, key: norm(p.n) });
@@ -45,7 +45,7 @@
     .attr('data-id', d => d.id);
   paths.each(function (d) { byId.get(d.id).el = this; });
 
-  const zoom = d3.zoom().scaleExtent([1, 120]).on('zoom', e => g.attr('transform', e.transform));
+  const zoom = d3.zoom().scaleExtent([1, 24]).on('zoom', e => g.attr('transform', e.transform));
   svg.call(zoom).on('dblclick.zoom', null);
   $('zin').onclick = () => svg.transition().duration(300).call(zoom.scaleBy, 1.8);
   $('zout').onclick = () => svg.transition().duration(300).call(zoom.scaleBy, 1 / 1.8);
@@ -53,7 +53,7 @@
 
   function zoomTo(id) {
     const [[x0, y0], [x1, y1]] = path.bounds(byId.get(id).f);
-    const k = Math.min(60, 0.35 / Math.max((x1 - x0) / W, (y1 - y0) / H));
+    const k = Math.min(8, 0.55 / Math.max((x1 - x0) / W, (y1 - y0) / H));
     const t = d3.zoomIdentity.translate(W / 2, H / 2).scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
     svg.transition().duration(900).call(zoom.transform, t);
   }
@@ -106,9 +106,9 @@
     b.className = 'act' + (mine ? ' done' : '');
     b.disabled = !!S.ended || gone.has(selected);
     b.textContent = S.ended ? 'Il gioco è finito'
-      : gone.has(selected) ? 'Già finito in mare'
-      : mine ? '✓ Hai votato per eliminarlo'
-      : S.me ? 'Cambia voto: elimina questo comune' : 'Vota per eliminarlo stanotte';
+      : gone.has(selected) ? 'Già finita in mare'
+      : mine ? '✓ Hai votato per eliminarla'
+      : S.me ? 'Cambia voto: elimina questa provincia' : 'Vota per eliminarla stanotte';
   }
   $('cVote').onclick = () => { if (selected && !(S.me && S.me.c === selected)) vote({ c: selected }); };
 
@@ -125,7 +125,7 @@
       on = 0;
       list.innerHTML = res.length
         ? res.map((c, i) => `<button type="button" role="option" class="${gone.has(c.id) ? 'out' : ''}${i === on ? ' on' : ''}" data-i="${i}"><span>${esc(c.n)}</span><small>${esc(c.p)} · ${esc(c.r)}${gone.has(c.id) ? ' · in mare' : ''}</small></button>`).join('')
-        : '<p>Nessun comune trovato.</p>';
+        : '<p>Nessuna provincia trovata.</p>';
       list.hidden = false; input.setAttribute('aria-expanded', 'true');
     }
     function hi() { [...list.querySelectorAll('button')].forEach((b, i) => b.classList.toggle('on', i === on)); }
@@ -144,7 +144,7 @@
   search($('mq'), $('mres'), c => {
     zoomTo(c.id);
     if (!gone.has(c.id)) openCard(c.id);
-    else note(`${c.n} è già finito in mare (giorno ${S.elim.find(e => e.id === c.id).day}).`);
+    else note(`${c.n} è già finita in mare (giorno ${S.elim.find(e => e.id === c.id).day}).`);
   });
 
   // ---------- voto ----------
@@ -159,7 +159,7 @@
   $('optGo').onclick = () => {
     if (S.me && S.me.c) { zoomTo(S.me.c); openCard(S.me.c); return; }
     $('mq').focus();
-    note('Tocca un comune sulla mappa o cercalo per votarlo.');
+    note('Tocca una provincia sulla mappa o cercala per votarla.');
   };
 
   let noteT;
@@ -198,7 +198,7 @@
     $('optGo').classList.toggle('on', !!(S.me && S.me.c));
     $('optStop').classList.toggle('on', !!(S.me && S.me.s));
     $('optGo').disabled = $('optStop').disabled = !!S.ended;
-    $('optGo').querySelector('span').textContent = S.me && S.me.c ? 'Mostra sulla mappa (o tocca un altro comune per cambiare)' : 'Scegli un comune da eliminare sulla mappa';
+    $('optGo').querySelector('span').textContent = S.me && S.me.c ? 'Mostra sulla mappa (o tocca un\'altra provincia per cambiare)' : 'Scegli una provincia da eliminare sulla mappa';
 
     // ultima rivelazione
     $('rev').innerHTML = revHTML(S.last);
@@ -210,7 +210,7 @@
       ? list.map(e => `<li><button data-id="${esc(e.id)}">${S.elim.length > 0 ? `<span>${e.day}.</span> ` : ''}<s>${esc(label(e.id))}</s></button></li>`).join('')
       : '<li>Ancora nessuno. Per ora.</li>';
 
-    hint.textContent = S.ended ? '' : (S.me ? '' : 'Tocca un comune per votarlo');
+    hint.textContent = S.ended ? '' : (S.me ? '' : 'Tocca una provincia per votarla');
     renderCard();
     tickClock();
   }
@@ -222,7 +222,7 @@
     const split = tot ? `<div class="split"><i class="g" style="width:${(r.go / tot) * 100}%"></i><i class="s" style="width:${(r.stop / tot) * 100}%"></i></div>
       <div class="splitl"><span>Avanti <b>${nf.format(r.go)}</b></span><span>Fermiamoci <b>${nf.format(r.stop)}</b></span></div>` : '';
     let head;
-    if (r.outcome === 'out') head = `<h3><s>${esc(label(r.out))}</s></h3><p class="sub">Giorno ${r.day} · finito in mare con ${nf.format(r.top[0].n)} voti su ${nf.format(r.go)}</p>`;
+    if (r.outcome === 'out') head = `<h3><s>${esc(label(r.out))}</s></h3><p class="sub">Giorno ${r.day} · finita in mare con ${nf.format(r.top[0].n)} voti su ${nf.format(r.go)}</p>`;
     else if (r.outcome === 'stop') head = `<h3>L'Italia ha detto basta</h3><p class="sub">Giorno ${r.day} · la maggioranza ha votato per fermarsi</p>`;
     else head = `<h3>Nessuno è affondato</h3><p class="sub">Giorno ${r.day} · nessun voto</p>`;
     const max = r.top.length ? r.top[0].n : 1;
@@ -244,10 +244,10 @@
       $('ovK').textContent = `Giorno ${S.ended.day} · fine del gioco`;
       h.textContent = label(S.ended.winner); h.className = 'win';
       shapeId = S.ended.winner; win = true;
-      $('ovRev').innerHTML = '<p class="empty" style="text-align:center">È l\'ultimo comune rimasto in Italia.</p>';
+      $('ovRev').innerHTML = '<p class="empty" style="text-align:center">È l\'ultima provincia rimasta in Italia.</p>';
     } else if (S.ended && S.ended.reason === 'stop') {
       $('ovK').textContent = `Giorno ${S.ended.day} · fine del gioco`;
-      h.textContent = `Basta così: ${nf.format(S.ended.left)} comuni salvi`; h.className = 'stopped';
+      h.textContent = `Basta così: ${nf.format(S.ended.left)} province salve`; h.className = 'stopped';
       $('ovRev').innerHTML = revHTML(r);
     } else if (r.outcome === 'out') {
       $('ovK').textContent = `Giorno ${r.day} · stanotte il mare si è preso`;
@@ -278,7 +278,7 @@
   let refreshing = false;
   function tickClock() {
     if (!S) return;
-    if (S.ended) { $('sClock').textContent = 'FINE'; $('sClockL').textContent = S.ended.reason === 'last' ? 'resta un comune' : 'l\'Italia si è fermata'; return; }
+    if (S.ended) { $('sClock').textContent = 'FINE'; $('sClockL').textContent = S.ended.reason === 'last' ? 'resta una provincia' : 'l\'Italia si è fermata'; return; }
     const ms = S.nextReveal - (Date.now() + clockOffset);
     if (ms <= 0) {
       $('sClock').textContent = '00:00:00';

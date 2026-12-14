@@ -1,9 +1,9 @@
-// Ultimo comune rimasto — server senza dipendenze (Node >= 18), dietro il tunnel Cloudflare di luis.al.
-// Ogni giorno ognuno vota: eliminare un comune, oppure fermare il gioco.
+// Ultima provincia rimasta — server senza dipendenze (Node >= 18), dietro il tunnel Cloudflare di luis.al.
+// Ogni giorno ognuno vota: eliminare una provincia, oppure fermare il gioco.
 // A mezzanotte (ora italiana) si rivela il risultato:
 //   - se i voti "fermiamoci" superano quelli per eliminare, il gioco finisce;
-//   - altrimenti il comune più votato sparisce dalla mappa (diventa mare);
-//   - quando resta un solo comune, il gioco finisce comunque.
+//   - altrimenti la provincia più votata sparisce dalla mappa (diventa mare);
+//   - quando resta una sola provincia, il gioco finisce comunque.
 'use strict';
 const http = require('node:http');
 const fs = require('node:fs');
@@ -23,6 +23,7 @@ const SALT = process.env.IP_HASH_SALT || 'ultimo-comune';
 
 const NAMES = JSON.parse(fs.readFileSync(path.join(__dirname, 'names.json'), 'utf8')); // id -> [nome, sigla]
 const TOTAL = Object.keys(NAMES).length;
+const SET = 'province-' + TOTAL; // insieme di territori in gioco
 
 // ---------- tempo (ora italiana) ----------
 const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -39,10 +40,14 @@ function nextMidnight() {
 // ---------- stato (un file JSON, scrittura atomica) ----------
 function freshState() {
   const today = romeDate();
-  return { startsOn: today, date: today, day: 1, elim: [], ended: null, last: null, votes: {} };
+  return { set: SET, startsOn: today, date: today, day: 1, elim: [], ended: null, last: null, votes: {} };
 }
 let S;
-try { S = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch { S = freshState(); }
+try { S = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch { S = null; }
+if (!S || S.set !== SET) {
+  if (S) { fs.renameSync(STATE_FILE, STATE_FILE + '.' + (S.set || 'old') + '.bak'); console.log('[stato] territori cambiati: nuova partita'); }
+  S = freshState();
+}
 let gone = new Set(S.elim.map(e => e.id));
 
 function writeNow() {
@@ -189,7 +194,7 @@ http.createServer(async (req, res) => {
       let ballot;
       if (body && body.s === true) ballot = { s: true };
       else if (body && typeof body.c === 'string' && Object.hasOwn(NAMES, body.c)) {
-        if (gone.has(body.c)) return send(res, 400, { error: 'Questo comune è già finito in mare.' });
+        if (gone.has(body.c)) return send(res, 400, { error: 'Questa provincia è già finita in mare.' });
         ballot = { c: body.c };
       } else return send(res, 400, { error: 'Voto non valido.' });
 
@@ -213,6 +218,6 @@ http.createServer(async (req, res) => {
   } catch (e) {
     send(res, 400, { error: e.message || 'Errore' });
   }
-}).listen(PORT, HOST, () => console.log(`Ultimo comune su http://${HOST}:${PORT} — ${TOTAL} comuni, giorno ${S.day}`));
+}).listen(PORT, HOST, () => console.log(`Ultima provincia su http://${HOST}:${PORT} — ${TOTAL} province, giorno ${S.day}`));
 
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { clearTimeout(saveTimer); writeNow(); process.exit(0); });

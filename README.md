@@ -1,16 +1,16 @@
-# Ultimo comune rimasto
+# Ultima provincia rimasta
 
 **Gioca su https://comuni.luis.al**
 
-Ogni giorno ognuno vota in segreto **un comune da eliminare** oppure **fermarsi**.
+Ogni giorno ognuno vota in segreto **una provincia da eliminare** oppure **fermarsi**.
 A mezzanotte (ora italiana) arriva la rivelazione:
 
-- se i voti "Fermiamoci" superano quelli per andare avanti → il gioco finisce, i comuni rimasti si salvano;
-- altrimenti il comune più votato sparisce dalla mappa e al suo posto resta il mare;
-- se nessuno ferma il gioco, si va avanti fino all'ultimo comune rimasto.
+- se i voti "Fermiamoci" superano quelli per andare avanti → il gioco finisce, le province rimaste si salvano;
+- altrimenti la provincia più votata sparisce dalla mappa e al suo posto resta il mare;
+- se nessuno ferma il gioco, si va avanti fino all'ultima provincia rimasta (110 province: al massimo circa 3 mesi e mezzo).
 
-Il pareggio tra "avanti" e "fermiamoci" fa andare avanti. Il pareggio tra comuni si risolve con un sorteggio deterministico (hash della data).
-Se in un giorno non vota nessuno, nessun comune viene eliminato. Si può cambiare voto fino a mezzanotte.
+Il pareggio tra "avanti" e "fermiamoci" fa andare avanti. Il pareggio tra province si risolve con un sorteggio deterministico (hash della data).
+Se in un giorno non vota nessuno, nessuna provincia viene eliminata. Si può cambiare voto fino a mezzanotte.
 
 ## In locale
 
@@ -30,7 +30,7 @@ Gira come gli altri giochi di luis.al: un servizio systemd su `127.0.0.1:8447` d
   `cloudflared tunnel route dns 08699f4d-500e-4e17-8155-4dd19fa9f944 comuni.luis.al`
 - Aggiornamenti: `deploy/publish.sh` (nessun riavvio per `public/`; se cambia `server.js`: `sudo systemctl restart comuni`)
 - Log: `journalctl -u comuni -f`
-- Stato della partita: `/opt/comuni/data/state.json` (cancellarlo fa ripartire da zero)
+- Stato della partita: `/opt/comuni/data/state.json` (cancellarlo fa ripartire da zero; se cambia l'insieme dei territori, il server salva il vecchio stato come `.bak` e ricomincia)
 
 ## Variabili d'ambiente
 
@@ -47,5 +47,5 @@ In produzione stanno in `deploy/comuni.service` e in `/opt/comuni/.env`.
 
 ## Dati
 
-Confini dei 7.896 comuni da [openpolis/geojson-italy](https://github.com/openpolis/geojson-italy) (fonte ISTAT, licenza CC BY 4.0), ridotti a codice ISTAT, nome, sigla della provincia e regione (`public/comuni.json`, `names.json`).
+Confini delle 110 province da [openpolis/geojson-italy](https://github.com/openpolis/geojson-italy) (fonte ISTAT, licenza CC BY 4.0; per la Sardegna le 8 province del riordino recente), ridotti a codice ISTAT, nome, sigla e regione (`public/province.json`, `names.json`).
 Mappa con [D3](https://d3js.org) e [topojson-client](https://github.com/topojson/topojson-client) (ISC), inclusi in `public/vendor/`.
