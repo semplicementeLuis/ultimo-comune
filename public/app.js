@@ -34,6 +34,22 @@
     byId.set(f.id, { id: f.id, n: p.n, p: p.p, r: p.r, f, key: norm(p.n) });
   }
 
+  const regions = [];
+  for (const c of byId.values()) {
+    let r = regions.find(x => x.full === c.r);
+    if (!r) regions.push(r = { full: c.r, name: c.r.split('/')[0], ids: [] });
+    r.ids.push(c.id);
+  }
+  $('regs').innerHTML = regions.map((r, i) => `<li><button class="rn" data-r="${i}">${esc(r.name)}</button><span class="sq">${
+    r.ids.map(id => `<button class="pv" data-id="${id}" title="${esc(byId.get(id).n)}" aria-label="${esc(byId.get(id).n)}"></button>`).join('')
+  }</span><em class="rc" data-c="${i}"></em></li>`).join('');
+  $('regs').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.r) return zoomToIds(regions[+b.dataset.r].ids);
+    zoomTo(b.dataset.id);
+    if (!gone.has(b.dataset.id)) openCard(b.dataset.id);
+  });
+
   const box = $('map').getBoundingClientRect();
   let W = box.width, H = box.height;
   const projection = d3.geoConicConformal().rotate([-12.5, 0]).parallels([38, 46]);
@@ -53,8 +69,13 @@
   $('zout').onclick = () => svg.transition().duration(300).call(zoom.scaleBy, 1 / 1.8);
   $('zreset').onclick = () => svg.transition().duration(600).call(zoom.transform, d3.zoomIdentity);
 
-  function zoomTo(id) {
-    const [[x0, y0], [x1, y1]] = path.bounds(byId.get(id).f);
+  function zoomTo(id) { zoomToIds([id]); }
+  function zoomToIds(ids) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const id of ids) {
+      const [[a, b], [c, d]] = path.bounds(byId.get(id).f);
+      x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, c); y1 = Math.max(y1, d);
+    }
     const k = Math.min(8, 0.55 / Math.max((x1 - x0) / W, (y1 - y0) / H));
     const t = d3.zoomIdentity.translate(W / 2, H / 2).scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
     svg.transition().duration(900).call(zoom.transform, t);
@@ -202,6 +223,22 @@
     $('optStop').classList.toggle('on', !!(S.me && S.me.s));
     $('optGo').disabled = $('optStop').disabled = !!S.ended;
 
+    // stanotte
+    $('tonight').hidden = !!S.ended;
+
+    // regioni
+    $('regN').textContent = `${nf.format(S.left)} di ${nf.format(S.total)} a galla`;
+    for (const b of $('regs').querySelectorAll('.pv')) {
+      const id = b.dataset.id;
+      b.className = 'pv' + (gone.has(id) ? ' out' : '') + (S.me && S.me.c === id ? ' me' : '') + (S.ended && S.ended.winner === id ? ' win' : '');
+      b.title = byId.get(id).n + (gone.has(id) ? ' · in mare' : '');
+    }
+    regions.forEach((r, i) => {
+      const left = r.ids.filter(id => !gone.has(id)).length;
+      const el = $('regs').querySelector(`[data-c="${i}"]`);
+      el.textContent = left; el.parentNode.classList.toggle('dead', left === 0);
+    });
+
     // ultima rivelazione
     $('revBox').hidden = !S.last;
     if (S.last) $('rev').innerHTML = revHTML(S.last);
@@ -294,6 +331,15 @@
   }
   setInterval(tickClock, 1000);
   setInterval(async () => { if (!document.hidden && !refreshing) try { apply(await api('/api/state')); showOverlay(); } catch {} }, 60000);
+
+  // invito: condivisione nativa sul telefono, altrimenti copia il link
+  $('share').onclick = async () => {
+    const data = { title: 'Ultima provincia rimasta', text: 'Ogni notte l\'Italia fa sparire una provincia in mare. Vota anche tu:', url: location.origin + '/' };
+    try {
+      if (navigator.share) await navigator.share(data);
+      else { await navigator.clipboard.writeText(data.text + ' ' + data.url); note('Link copiato: incollalo dove vuoi.'); }
+    } catch (e) { if (e.name !== 'AbortError') note('Copia questo link: ' + data.url); }
+  };
 
   addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('ov').classList.contains('on')) $('ovGo').click(); else closeCard(); } });
 
