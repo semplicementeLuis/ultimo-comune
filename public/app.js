@@ -332,6 +332,24 @@
   setInterval(tickClock, 1000);
   setInterval(async () => { if (!document.hidden && !refreshing) try { apply(await api('/api/state')); showOverlay(); } catch {} }, 60000);
 
+  // contatore live: il server avvisa a ogni nuovo votante (solo il numero, i voti restano segreti)
+  function bump(n) {
+    if (!S || n === S.votesToday) return;
+    S.votesToday = n;
+    const el = $('sVotes');
+    el.textContent = nf.format(n);
+    el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+  }
+  if ('EventSource' in window) {
+    const es = new EventSource('/api/live');
+    es.onmessage = async e => {
+      let m; try { m = JSON.parse(e.data); } catch { return; }
+      if (S && m.d !== S.day && !refreshing) { // è passata la mezzanotte: ricarico tutto
+        try { apply(await api('/api/state')); showOverlay(); } catch {}
+      } else bump(m.v);
+    };
+  }
+
   // invito: condivisione nativa sul telefono, altrimenti copia il link
   $('share').onclick = async () => {
     const data = { title: 'Ultima provincia rimasta', text: 'Ogni notte l\'Italia fa sparire una provincia in mare. Vota anche tu:', url: location.origin + '/' };

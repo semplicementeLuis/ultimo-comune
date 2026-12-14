@@ -98,12 +98,21 @@ function resolveDay() {
   console.log(`[rivelazione] giorno ${rev.day}: ${rev.outcome} ${rev.out ? name(rev.out) : ''} (avanti ${go}, stop ${stop})`);
 }
 
+// ---------- live: Server-Sent Events ----------
+// Ogni browser aperto tiene una connessione a /api/live e riceve {v: voti di oggi, d: giorno}
+// a ogni nuovo votante e a ogni rivelazione. Solo il conteggio: i voti restano segreti.
+const MAX_LIVE = +process.env.MAX_LIVE || 900;   // sotto il limite di file aperti del servizio
+const live = new Set();
+const liveMsg = () => `data: ${JSON.stringify({ v: Object.keys(S.votes).length, d: S.day })}\n\n`;
+function broadcast() { const m = liveMsg(); for (const res of live) res.write(m); }
+setInterval(() => { for (const res of live) res.write(': ping\n\n'); }, 25000); // tiene aperto il tunnel
+
 function tick(force = false) {
   let changed = false;
   if (force && !S.ended) { resolveDay(); S.date = romeDate(); changed = true; }
   while (!S.ended && S.date < romeDate()) { resolveDay(); changed = true; }
   if (S.ended && S.date < romeDate()) { S.date = romeDate(); changed = true; }
-  if (changed) save();
+  if (changed) { save(); broadcast(); }
 }
 setInterval(tick, 5000);
 tick();
@@ -189,6 +198,15 @@ http.createServer(async (req, res) => {
       res.writeHead(301, { location: PUBLIC_URL.origin + url.pathname + url.search, 'cache-control': 'public, max-age=86400' });
       return res.end();
     }
+    if (url.pathname === '/api/live' && req.method === 'GET') {
+      if (live.size >= MAX_LIVE) return send(res, 503, { error: 'Troppe connessioni live' }); // la pagina ripiega sull'aggiornamento periodico
+      tick();
+      res.writeHead(200, { ...SECURITY, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+      res.write('retry: 5000\n' + liveMsg());
+      live.add(res);
+      req.on('close', () => live.delete(res));
+      return;
+    }
     if (url.pathname === '/api/state' && req.method === 'GET') {
       tick();
       return send(res, 200, publicState(voter(req, res)));
@@ -210,8 +228,10 @@ http.createServer(async (req, res) => {
         const sameIp = Object.values(S.votes).filter(v => v.ip === ip).length;
         if (sameIp >= MAX_PER_IP) return send(res, 429, { error: 'Troppi voti da questa connessione oggi.' });
       }
+      const isNew = !S.votes[vid];
       S.votes[vid] = { ...ballot, ip, t: Date.now() }; // si può cambiare idea fino a mezzanotte
       save();
+      if (isNew) broadcast();
       return send(res, 200, publicState(vid));
     }
     if (url.pathname === '/api/admin/reveal' && req.method === 'POST') {

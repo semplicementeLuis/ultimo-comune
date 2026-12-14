@@ -22,6 +22,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .stat b{display:block;font:400 28px/1 Anton,Impact,sans-serif;font-variant-numeric:tabular-nums}
 .stat span{font-size:13px;color:var(--mute)}
 .stat.clock b{color:var(--red)}
+.stat b.bump{animation:bump .6s ease-out}
+@keyframes bump{0%{transform:scale(1.35);color:var(--gold)}100%{transform:none}}
 
 /* layout */
 .app{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:560px}

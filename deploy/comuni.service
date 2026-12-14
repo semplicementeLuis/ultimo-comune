@@ -36,6 +36,8 @@ LockPersonality=true
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 ReadWritePaths=@APP_DIR@/data
 MemoryMax=256M
+# room for the live counter connections (MAX_LIVE)
+LimitNOFILE=8192
 
 StandardOutput=journal
 StandardError=journal
