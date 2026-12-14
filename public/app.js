@@ -25,7 +25,7 @@
   const hint = $('hint');
 
   const [topo, state] = await Promise.all([
-    fetch('/province.json').then(r => r.json()),
+    fetch((document.querySelector('link[rel=preload][as=fetch]') || {}).href || '/province.json').then(r => r.json()),
     api('/api/state'),
   ]);
   const fc = topojson.feature(topo, topo.objects.province);
