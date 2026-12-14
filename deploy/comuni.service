@@ -1,0 +1,45 @@
+# Ultimo comune rimasto (comuni.luis.al). Installed by deploy/install.sh (replaces @APP_USER@, @APP_DIR@, @NODE@).
+# Code in @APP_DIR@/app (copied by deploy/publish.sh), state in @APP_DIR@/data.
+[Unit]
+Description=Ultimo comune rimasto (comuni.luis.al) game server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=@APP_USER@
+Group=@APP_USER@
+WorkingDirectory=@APP_DIR@/app
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=8447
+Environment=TRUST_PROXY=1
+Environment=DATA_DIR=@APP_DIR@/data
+# Overrides (IP_HASH_SALT, ADMIN_TOKEN, MAX_PER_IP): one VAR=value per line.
+EnvironmentFile=-@APP_DIR@/.env
+ExecStart=@NODE@ @APP_DIR@/app/server.js
+Restart=always
+RestartSec=3
+TimeoutStopSec=15
+
+# Sandbox: read-only everywhere except the data directory.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=@APP_DIR@/data
+MemoryMax=256M
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=comuni
+
+[Install]
+WantedBy=multi-user.target

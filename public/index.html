@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ultimo comune rimasto</title>
+<meta name="description" content="Ogni giorno l'Italia vota in segreto un comune da far sparire in mare. A mezzanotte la rivelazione. Si va avanti finché la maggioranza non vota per fermarsi, o finché non resta un solo comune.">
+<meta property="og:title" content="Ultimo comune rimasto">
+<meta property="og:description" content="Ogni notte l'Italia vota un comune da far sparire in mare. Tu chi elimini? O ci fermiamo qui?">
+<meta property="og:image" content="https://comuni.luis.al/og.png">
+<meta property="og:url" content="https://comuni.luis.al/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/comuni.json" as="fetch" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌊</text></svg>">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>Ultimo comune rimasto</h1>
+    <p class="tag">Ogni notte un comune finisce in mare.</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="sDay">–</b><span>giorno</span></div>
+    <div class="stat"><b id="sLeft">–</b><span>comuni rimasti</span></div>
+    <div class="stat"><b id="sVotes">–</b><span>voti segreti oggi</span></div>
+    <div class="stat clock"><b id="sClock">--:--:--</b><span id="sClockL">alla rivelazione</span></div>
+  </div>
+</header>
+
+<main class="app">
+  <section class="mapbox" aria-label="Mappa dei comuni">
+    <svg id="map" role="img" aria-label="Mappa dei comuni italiani ancora in gioco"></svg>
+    <div class="msearch">
+      <input id="mq" type="search" placeholder="Cerca un comune" autocomplete="off" spellcheck="false" role="combobox" aria-label="Cerca un comune" aria-autocomplete="list" aria-expanded="false" aria-controls="mres">
+      <div class="mres" id="mres" role="listbox" hidden></div>
+    </div>
+    <div class="zoom"><button id="zin" aria-label="Ingrandisci">+</button><button id="zout" aria-label="Riduci">−</button><button id="zreset" aria-label="Mostra tutta l'Italia">⟲</button></div>
+    <div class="tip" id="tip"></div>
+    <div class="hint" id="hint">Carico l'Italia…</div>
+    <div class="card" id="card" aria-live="polite">
+      <h2 id="cName"></h2>
+      <p id="cInfo"></p>
+      <button class="act" id="cVote"></button>
+      <button class="x" id="cClose" aria-label="Chiudi">×</button>
+    </div>
+  </section>
+
+  <aside class="side">
+    <h2>Il tuo voto di oggi</h2>
+    <div class="mine" id="mine"></div>
+    <div class="choice">
+      <button class="opt go" id="optGo" type="button"><b>Avanti</b><span>Scegli un comune da eliminare sulla mappa</span></button>
+      <button class="opt stop" id="optStop" type="button"><b>Fermiamoci</b><span>Basta così: chi resta, vince</span></button>
+    </div>
+    <p class="small">Puoi cambiare voto fino a mezzanotte. I voti restano segreti fino alla rivelazione.</p>
+
+    <h2 id="revTitle">Ultima rivelazione</h2>
+    <div class="rev" id="rev"></div>
+
+    <h2>Inghiottiti dal mare <small id="graveN"></small></h2>
+    <ul class="grave" id="grave"></ul>
+
+    <h2>Come si gioca</h2>
+    <ol class="rules">
+      <li>Ogni giorno voti in segreto: <b>un comune da eliminare</b> oppure <b>fermarsi</b>.</li>
+      <li>A <b>mezzanotte</b> (ora italiana) arriva la rivelazione.</li>
+      <li>Se i voti per fermarsi superano quelli per andare avanti, il gioco finisce e tutti i comuni rimasti si salvano.</li>
+      <li>Altrimenti il comune più votato sparisce: al suo posto resta solo acqua.</li>
+      <li>Se nessuno si ferma, si va avanti fino all'ultimo comune rimasto.</li>
+    </ol>
+    <p class="note" id="note"></p>
+  </aside>
+</main>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="ovName">
+  <div class="box pop">
+    <p class="k" id="ovK"></p>
+    <h2 id="ovName"></h2>
+    <svg class="fall" id="fall" aria-hidden="true"></svg>
+    <div class="rev" id="ovRev"></div>
+    <button class="go-btn" id="ovGo">Vai alla mappa</button>
+  </div>
+</div>
+
+<script src="/vendor/d3.min.js"></script>
+<script src="/vendor/topojson-client.min.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
